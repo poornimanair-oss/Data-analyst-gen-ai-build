@@ -99,10 +99,16 @@ print("\n========== ANALYSIS DATA CHECK ==========")
 print("Delivered orders since launch:", len(delivered_launch))
 print("Refunds linked to original orders:", len(refunds_launch))
 
-print(
-    "Unmatched refunds:",
+unmatched_refunds = (
     refunds_launch["created_at_ist_original"].isna().sum()
 )
+
+print("Unmatched refunds:", unmatched_refunds)
+
+if unmatched_refunds > 0:
+    raise ValueError(
+        "Some refunds could not be matched to original orders."
+    )
 
 print("\nNight/day delivered orders:")
 print(delivered_launch["is_night"].value_counts().to_string())
@@ -507,4 +513,139 @@ print(f"Control average: {control_mean:.6f}")
 print(f"Percentage lift: {experiment_lift:.2f}%")
 
 print("\nQuestions 10–12 calculations complete.")
+
+
+from scipy import stats
+import numpy as np
+
+print("\n========== Q12: STATISTICAL VALIDATION ==========")
+
+free = experiment_data.loc[
+    experiment_data["experiment_group"] == "free_delivery",
+    "night_orders"
+].to_numpy()
+
+control = experiment_data.loc[
+    experiment_data["experiment_group"] == "control",
+    "night_orders"
+].to_numpy()
+
+n_free = len(free)
+n_control = len(control)
+
+mean_free = np.mean(free)
+mean_control = np.mean(control)
+
+variance_free = np.var(free, ddof=1)
+variance_control = np.var(control, ddof=1)
+
+difference = mean_free - mean_control
+
+# Welch's independent two-sample t-test
+test_result = stats.ttest_ind(
+    free,
+    control,
+    equal_var=False,
+    alternative="two-sided"
+)
+
+# 95% confidence interval for the difference in means
+se = np.sqrt(
+    variance_free / n_free +
+    variance_control / n_control
+)
+
+df = (
+    (variance_free / n_free + variance_control / n_control) ** 2
+    /
+    (
+        (variance_free / n_free) ** 2 / (n_free - 1)
+        +
+        (variance_control / n_control) ** 2 / (n_control - 1)
+    )
+)
+
+critical_value = stats.t.ppf(0.975, df)
+
+lower = difference - critical_value * se
+upper = difference + critical_value * se
+
+print(f"Free delivery users: {n_free}")
+print(f"Control users: {n_control}")
+print(f"Free delivery mean: {mean_free:.6f}")
+print(f"Control mean: {mean_control:.6f}")
+print(f"Difference: {difference:.6f}")
+print(f"95% confidence interval: ({lower:.6f}, {upper:.6f})")
+print(f"T-statistic: {test_result.statistic:.4f}")
+print(f"P-value: {test_result.pvalue:.3e}")
+
+if test_result.pvalue < 0.05:
+    print("Result: Statistically significant at the 5% level.")
+else:
+    print("Result: Not statistically significant at the 5% level.")
+
+
+# ==================================================
+# ADDITIONAL VALIDATION: Q6 AND Q7
+# ==================================================
+
+print("\n========== CONTRIBUTION MARGIN VALIDATION ==========")
+
+# 1. Check night-enabled store counts by city
+print("\nNight-enabled stores by city:")
+print(
+    night_enabled_stores.groupby("city")["store_id"]
+    .nunique()
+    .to_string()
+)
+
+# 2. Check whether night orders occurred at non-enabled stores
+night_store_check = delivered_launch[
+    delivered_launch["is_night"]
+].merge(
+    stores[["store_id", "night_enabled"]],
+    on="store_id",
+    how="left",
+    validate="many_to_one"
+)
+
+print("\nNight orders at stores not marked night-enabled:")
+print(
+    night_store_check["night_enabled"]
+    .value_counts(dropna=False)
+    .to_string()
+)
+
+# 3. Check store-night coverage
+print("\nStore-night grid:")
+print("Total store-nights:", len(store_night_grid))
+print("Store-nights with zero orders:", (night_order_counts == 0).sum())
+print("Store-nights with orders:", (night_order_counts > 0).sum())
+
+# 4. Check missing original order matches for refunds
+print("\nRefund matching validation:")
+print("Total refunds since launch:", len(refunds_launch))
+print(
+    "Refunds without matching original order:",
+    refunds_launch["created_at_ist_original"].isna().sum()
+)
+
+# 5. Check whether any refund order IDs were duplicated
+print(
+    "Duplicate refund IDs:",
+    refunds_launch["order_id_refund"].duplicated().sum()
+)
+
+# 6. Check missing contribution margin inputs
+print("\nMissing values in night delivered orders:")
+print(
+    night_store_check[
+        ["gmv", "discount", "delivery_fee",
+         "rider_cost_per_order", "promised_minutes"]
+    ].isna().sum().to_string()
+)
+
+print("\nContribution margin validation complete.")
+
+
 
