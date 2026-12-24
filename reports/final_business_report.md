@@ -103,6 +103,14 @@ For analysis:
 - Refund amounts were retained as negative GMV.
 - Refund matching validation identified zero unmatched refunds among 5,677 refunds since launch.
 
+### Night Operations Validation
+
+SQL validation confirmed that all 29,343 delivered night orders originated from the 16 night-enabled stores. These stores recorded 32,291 night transactions, including 29,343 delivered, 1,695 refunded and 1,253 cancelled orders.
+
+The 12 non-night-enabled stores recorded 1,251 night transactions, all of which were refunded. No delivered or cancelled night orders were observed at these stores.
+
+This confirms that all completed night deliveries in the analysis were associated with designated night-enabled stores. Refunded records were retained because they are relevant to the financial and refund analysis.
+
 # 4. Analysis Definitions
 
 The following definitions were applied consistently:

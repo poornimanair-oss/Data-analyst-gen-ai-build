@@ -4,3 +4,9 @@ __pycache__/
 .env
 # Competition datasets and generated data
 data/
+# Local analytical database
+*.duckdb
+*.wal
+
+# Competition datasets
+data/
