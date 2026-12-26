@@ -1,39 +1,54 @@
-# Zippto Night Owl – Data Analyst Build
+# Zippto Night Owl – Business & Data Analytics Dashboard
 
 **India AI Open | Round 2 | Data Analyst Track**
 
+An end-to-end data analytics project exploring the business performance, operational efficiency, and profitability of a late-night food delivery service.
+
 ## Project Overview
 
-Zippto Night Owl is a data analytics project focused on evaluating the business performance of a late-night food delivery service.
+Zippto Night Owl analyzes food delivery operations across day and night periods to understand order trends, revenue performance, delivery efficiency, operating costs, and the impact of a night-time free-delivery experiment.
 
-The project analyzes order transactions, customer behavior, delivery performance, city-level trends, operating costs, and a night-time free-delivery experiment to identify opportunities for improving profitability and operational efficiency.
+The project combines exploratory data analysis, business metrics, statistical analysis, and an interactive Streamlit dashboard to translate data into actionable business insights.
 
 ## Business Objectives
 
-- Evaluate day versus night order performance.
-- Analyze revenue, discounts, refunds, and contribution margins.
-- Identify city-level profitability differences.
-- Examine delivery performance and customer repeat behavior.
-- Evaluate the night-time free-delivery experiment.
-- Develop actionable business recommendations.
+- Compare day versus night business performance.
+- Analyze GMV, revenue, discounts, refunds, and contribution.
+- Identify city-level performance differences.
+- Evaluate delivery efficiency and operational costs.
+- Examine customer repeat behavior using the competition dataset.
+- Assess the night-time free-delivery experiment.
+- Develop data-driven business recommendations.
 
 ## Key Analysis Areas
 
 1. Order and revenue analysis
 2. Day versus night performance
-3. City-level performance
+3. City-level business performance
 4. Delivery and operational efficiency
 5. Customer repeat behavior
-6. Night free-delivery experiment
+6. Night-time free-delivery experiment
 7. Cost and profitability analysis
 
-## Dashboard
+## Interactive Dashboard
 
-An interactive dashboard built using Streamlit allows users to explore business performance through filters and visualizations.
+The project includes a Streamlit dashboard designed to explore business performance through interactive filters, KPI summaries, and visualizations.
 
-**Live Dashboard:** [Add dashboard URL]
+### Dashboard Features
 
-## Tools and Technologies
+- Business performance KPIs
+- Revenue and contribution analysis
+- City-level performance comparison
+- Day versus night analysis
+- Hourly order and contribution trends
+- Weekly performance trends
+- Experiment group comparison
+- Ask the Data – rule-based business Q&A
+- Aggregate data explorer with CSV export
+
+**Live Dashboard:** [Add Streamlit Cloud URL after deployment]
+
+## Technologies Used
 
 - Python
 - Pandas
@@ -51,52 +66,63 @@ Data-analyst-gen-ai-build/
 ├── dashboard/
 │   └── app.py
 │
+├── deployment_data/
+│   ├── orders_summary.csv
+│   └── store_summary.csv
+│
 ├── src/
 │   └── analyze_questions.py
 │
-├── data/
-│   └── Competition dataset (not committed)
+├── data/                         # Raw competition data (not committed)
 │
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## Running the Project Locally
+## Running the Dashboard Locally
 
-1. Clone the repository:
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/poornimanair-oss/Data-analyst-gen-ai-build.git
 ```
 
-2. Navigate to the project folder:
+### 2. Navigate to the project directory
 
 ```bash
 cd Data-analyst-gen-ai-build
 ```
 
-3. Install dependencies:
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-4. Run the dashboard:
+### 4. Run the Streamlit dashboard
 
 ```bash
 streamlit run dashboard/app.py
 ```
 
-The required dataset files must be placed in the expected local `data/` folders.
+The dashboard uses the aggregated CSV files available in the `deployment_data/` directory.
+
+## Data and Methodology Notes
+
+- Raw competition datasets are excluded from the public repository.
+- The deployed dashboard uses aggregated data for exploration and visualization.
+- Experiment comparisons are descriptive and should not automatically be interpreted as causal effects.
+- Some customer-level metrics and analyses require the original competition dataset and are not available in the aggregate deployment files.
+- Contribution metrics should be interpreted according to the cost components included in the analysis.
 
 ## Project Report
 
 **Final Analysis Report:** [Add public report link]
 
-## Submission
+## Competition Submission
 
-This repository contains the project source code and analysis developed for the India AI Open Round 2 Data Analyst Build challenge.
+This repository contains the analytical work, source code, and interactive dashboard developed for the India AI Open Round 2 Data Analyst Build challenge.
 
 ---
 
