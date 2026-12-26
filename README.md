@@ -24,11 +24,12 @@ This project combines data cleaning, exploratory analysis, SQL, customer-level e
 
 ## Main Deliverables
 
-- **Final Business Report:** `reports/final_business_report.md`
-- **CFO Decision Memo:** `reports/cfo_decision_memo.md`
-- **Experiment Analysis:** `reports/experiment_analysis_report.md`
-- **AI Judgement and Validation:** `reports/ai_judgment.md`
-- **12 Business Questions Answer Table:** `reports/12_business_questions_answer_table.md`
+- **Final Business Report:** [View Final Business Report](https://github.com/poornimanair-oss/zippto-night-owl-analytics/blob/main/reports/final_business_report.md)
+- **CFO Decision Memo (PDF):** [View CFO Decision Memo](https://github.com/poornimanair-oss/zippto-night-owl-analytics/blob/main/reports/Zippto_Night_Owl_CFO_Decision_Memo.pdf)
+- **CFO Decision Memo (Markdown):** [View CFO Memo](https://github.com/poornimanair-oss/zippto-night-owl-analytics/blob/main/reports/cfo_decision_memo.md)
+- **Experiment Analysis:** [View Experiment Analysis](https://github.com/poornimanair-oss/zippto-night-owl-analytics/blob/main/reports/experiment_analysis_report.md)
+- **AI Judgement and Validation:** [View AI Judgement](https://github.com/poornimanair-oss/zippto-night-owl-analytics/blob/main/reports/ai_judgment.md)
+- **12 Business Questions:** [View Answers and Evidence](https://github.com/poornimanair-oss/zippto-night-owl-analytics/blob/main/reports/12_business_questions_answer_table.md)
 
 ## Technologies Used
 
