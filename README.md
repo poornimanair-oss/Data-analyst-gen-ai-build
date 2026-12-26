@@ -1,129 +1,70 @@
-# Zippto Night Owl – Business & Data Analytics Dashboard
+# Zippto Night Owl — Business & Data Analytics Dashboard
 
 **India AI Open | Round 2 | Data Analyst Track**
 
-An end-to-end data analytics project exploring the business performance, operational efficiency, and profitability of a late-night food delivery service.
+An end-to-end analytics project exploring the business performance, operational efficiency and profitability of a late-night food-delivery service.
+
+## Live Dashboard
+
+**Streamlit Dashboard:** https://zippto-night-owl-data-analytics.streamlit.app/
 
 ## Project Overview
 
-Zippto Night Owl analyzes food delivery operations across day and night periods to understand order trends, revenue performance, delivery efficiency, operating costs, and the impact of a night-time free-delivery experiment.
-
-The project combines exploratory data analysis, business metrics, statistical analysis, and an interactive Streamlit dashboard to translate data into actionable business insights.
-
-## Business Objectives
-
-- Compare day versus night business performance.
-- Analyze GMV, revenue, discounts, refunds, and contribution.
-- Identify city-level performance differences.
-- Evaluate delivery efficiency and operational costs.
-- Examine customer repeat behavior using the competition dataset.
-- Assess the night-time free-delivery experiment.
-- Develop data-driven business recommendations.
+This project combines data cleaning, exploratory analysis, SQL, customer-level experiment analysis and an interactive Streamlit dashboard to translate operational data into business recommendations.
 
 ## Key Analysis Areas
 
-1. Order and revenue analysis
-2. Day versus night performance
-3. City-level business performance
-4. Delivery and operational efficiency
-5. Customer repeat behavior
-6. Night-time free-delivery experiment
-7. Cost and profitability analysis
+- Order, GMV, refund and revenue analysis
+- Day versus night performance
+- City-level performance and contribution margin
+- Delivery efficiency and operating costs
+- Customer repeat behaviour
+- Free-delivery experiment: conversion, frequency, AOV, contribution and weekly trends
+- Data-quality validation and AI-judgement reflection
 
-## Interactive Dashboard
+## Main Deliverables
 
-The project includes a Streamlit dashboard designed to explore business performance through interactive filters, KPI summaries, and visualizations.
-
-### Dashboard Features
-
-- Business performance KPIs
-- Revenue and contribution analysis
-- City-level performance comparison
-- Day versus night analysis
-- Hourly order and contribution trends
-- Weekly performance trends
-- Experiment group comparison
-- Ask the Data – rule-based business Q&A
-- Aggregate data explorer with CSV export
-
-**Live Dashboard:** [Add Streamlit Cloud URL after deployment]
+- **Final Business Report:** `reports/final_business_report.md`
+- **CFO Decision Memo:** `reports/cfo_decision_memo.md`
+- **Experiment Analysis:** `reports/experiment_analysis_report.md`
+- **AI Judgement and Validation:** `reports/ai_judgment.md`
+- **12 Business Questions Answer Table:** `reports/12_business_questions_answer_table.md`
 
 ## Technologies Used
 
-- Python
-- Pandas
-- NumPy
-- Plotly
-- Streamlit
-- Statistical Analysis
-- Git and GitHub
+Python, Pandas, NumPy, SciPy, DuckDB, SQL, Streamlit, Plotly, Git and GitHub.
 
-## Project Structure
+## Repository Structure
 
 ```text
-Data-analyst-gen-ai-build/
-│
-├── dashboard/
-│   └── app.py
-│
-├── deployment_data/
-│   ├── orders_summary.csv
-│   └── store_summary.csv
-│
-├── src/
-│   └── analyze_questions.py
-│
-├── data/                         # Raw competition data (not committed)
-│
-├── requirements.txt
-├── .gitignore
-└── README.md
+dashboard/          Streamlit dashboard
+deployment_data/    Aggregated dashboard-safe CSV files
+src/                Cleaning, analysis and experiment scripts
+sql/                SQL validation and analytical queries
+reports/            Business report, CFO memo and experiment findings
+data/               Raw competition data (not committed)
 ```
 
-## Running the Dashboard Locally
-
-### 1. Clone the repository
+## Run Locally
 
 ```bash
-git clone https://github.com/poornimanair-oss/Data-analyst-gen-ai-build.git
-```
-
-### 2. Navigate to the project directory
-
-```bash
-cd Data-analyst-gen-ai-build
-```
-
-### 3. Install dependencies
-
-```bash
+git clone https://github.com/poornimanair-oss/zippto-night-owl-analytics.git
+cd zippto-night-owl-analytics
 pip install -r requirements.txt
-```
-
-### 4. Run the Streamlit dashboard
-
-```bash
 streamlit run dashboard/app.py
 ```
 
-The dashboard uses the aggregated CSV files available in the `deployment_data/` directory.
+The deployed dashboard reads the aggregated CSV files in `deployment_data/`. Raw competition data is excluded from the public repository.
 
-## Data and Methodology Notes
+## Methodology Notes
 
-- Raw competition datasets are excluded from the public repository.
-- The deployed dashboard uses aggregated data for exploration and visualization.
-- Experiment comparisons are descriptive and should not automatically be interpreted as causal effects.
-- Some customer-level metrics and analyses require the original competition dataset and are not available in the aggregate deployment files.
-- Contribution metrics should be interpreted according to the cost components included in the analysis.
-
-## Project Report
-
-**Final Analysis Report:** [Add public report link]
-
-## Competition Submission
-
-This repository contains the analytical work, source code, and interactive dashboard developed for the India AI Open Round 2 Data Analyst Build challenge.
+- Night is defined as 00:00–03:59 IST.
+- The launch period begins 28 September 2026.
+- App timestamps were already in IST; legacy POS timestamps were converted from UTC to IST.
+- Refunds are separate negative rows and are linked to original delivered orders for classification.
+- The free-delivery assignment mechanism is undocumented; experiment results are therefore described as observed associations, not definitive causal effects.
+- The dashboard uses aggregate data. Customer-level repeat and experiment statistics are calculated in the full-data analysis scripts.
 
 ---
 
-*Developed as part of the India AI Open Round 2 Data Analyst Build competition.*
+*India AI Open Round 2 — Data Analyst Build.*
