@@ -482,9 +482,15 @@ experiment_data = experiment.merge(
     validate="one_to_one"
 )
 
-experiment_data["night_orders"] = (
-    experiment_data["night_orders"].fillna(0)
-)
+# Validate experiment assignment data
+if experiment_data["night_orders"].isna().any():
+    raise ValueError("Missing night-order counts after filling zeros.")
+
+if experiment_data["customer_id"].nunique() != len(experiment_data):
+    raise ValueError("Duplicate customers found in experiment data.")
+
+print("All assigned customers included:", len(experiment_data))
+print("Experiment groups:", experiment_data["experiment_group"].unique())
 
 # Average night orders per assigned customer
 experiment_results = (
@@ -540,6 +546,8 @@ variance_free = np.var(free, ddof=1)
 variance_control = np.var(control, ddof=1)
 
 difference = mean_free - mean_control
+print(f"Absolute difference in night orders per user: {difference:.4f}")
+print(f"Relative lift: {experiment_lift:.2f}%")
 
 # Welch's independent two-sample t-test
 test_result = stats.ttest_ind(
@@ -579,10 +587,22 @@ print(f"95% confidence interval: ({lower:.6f}, {upper:.6f})")
 print(f"T-statistic: {test_result.statistic:.4f}")
 print(f"P-value: {test_result.pvalue:.3e}")
 
-if test_result.pvalue < 0.05:
+alpha = 0.05
+
+if test_result.pvalue < alpha:
     print("Result: Statistically significant at the 5% level.")
 else:
     print("Result: Not statistically significant at the 5% level.")
+
+print(
+    "Interpretation: The free-delivery group had a statistically "
+    "different average number of night orders per assigned customer."
+)
+
+print(
+    "Caution: The assignment mechanism is not documented, "
+    "so this result does not establish causation."
+)
 
 
 # ==================================================
@@ -625,10 +645,15 @@ print("Store-nights with orders:", (night_order_counts > 0).sum())
 # 4. Check missing original order matches for refunds
 print("\nRefund matching validation:")
 print("Total refunds since launch:", len(refunds_launch))
-print(
-    "Refunds without matching original order:",
+unmatched_refunds = (
     refunds_launch["created_at_ist_original"].isna().sum()
 )
+
+print("Refunds without matching original order:", unmatched_refunds)
+
+if unmatched_refunds > 0:
+    raise ValueError("Unmatched refunds detected.")
+
 
 # 5. Check whether any refund order IDs were duplicated
 print(
