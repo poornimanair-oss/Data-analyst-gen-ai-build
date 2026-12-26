@@ -220,32 +220,20 @@ if data.empty:
 # SIDEBAR FILTERS
 # =========================================================
 
-st.sidebar.title("🌙 Dashboard Filters")
+st.sidebar.header("🌙 Dashboard Filters")
 
-min_date = data["date"].min().date()
-max_date = data["date"].max().date()
+valid_dates = data["date"].dropna().dt.date
 
-date_range = st.sidebar.date_input(
-    "Date range",
-    value=(min_date, max_date),
-    min_value=min_date,
-    max_value=max_date
-)
+if valid_dates.empty:
+    st.error("No valid dates are available in the deployment data.")
+    st.stop()
 
-if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
-    start_date, end_date = date_range
-elif isinstance(date_range, (tuple, list)) and len(date_range) == 1:
-    start_date = end_date = date_range[0]
-else:
-    start_date, end_date = min_date, max_date
+min_date = min(valid_dates)
+max_date = max(valid_dates)
 
-cities = sorted(data["city"].unique())
-
-selected_cities = st.sidebar.multiselect(
-    "City",
-    cities,
-    default=cities
-)
+cities = sorted(data["city"].dropna().unique().tolist())
+weeks = sorted(data["week_start"].dropna().unique().tolist())
+groups = sorted(data["experiment_group"].dropna().unique().tolist())
 
 hour_bands = {
     "All hours": list(range(24)),
@@ -255,32 +243,80 @@ hour_bands = {
     "Late night (22:00–23:59)": [22, 23]
 }
 
+
+# =========================================================
+# RESET FILTER CALLBACK
+# =========================================================
+
+def reset_filters():
+    st.session_state["date_filter"] = (min_date, max_date)
+    st.session_state["city_filter"] = cities.copy()
+    st.session_state["hour_filter"] = "All hours"
+    st.session_state["week_filter"] = weeks.copy()
+    st.session_state["experiment_filter"] = groups.copy()
+
+
+# DATE FILTER
+date_range = st.sidebar.date_input(
+    "Date range",
+    value=(min_date, max_date),
+    min_value=min_date,
+    max_value=max_date,
+    key="date_filter"
+)
+
+if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
+    start_date, end_date = date_range
+elif isinstance(date_range, (tuple, list)) and len(date_range) == 1:
+    start_date = end_date = date_range[0]
+else:
+    start_date, end_date = min_date, max_date
+
+
+# CITY FILTER
+selected_cities = st.sidebar.multiselect(
+    "City",
+    options=cities,
+    default=cities,
+    key="city_filter"
+)
+
+
+# HOUR FILTER
 selected_band = st.sidebar.selectbox(
     "Hour",
-    list(hour_bands.keys())
+    options=list(hour_bands.keys()),
+    key="hour_filter"
 )
 
 selected_hours = hour_bands[selected_band]
 
-weeks = sorted(data["week_start"].unique())
 
+# WEEK FILTER
 selected_weeks = st.sidebar.multiselect(
     "Week starting",
-    weeks,
+    options=weeks,
     default=weeks,
-    format_func=lambda x: pd.Timestamp(x).strftime("%d %b %Y")
+    format_func=lambda x: pd.Timestamp(x).strftime("%d %b %Y"),
+    key="week_filter"
 )
 
-groups = sorted(data["experiment_group"].unique())
 
+# EXPERIMENT GROUP FILTER
 selected_groups = st.sidebar.multiselect(
     "Experiment group",
-    groups,
-    default=groups
+    options=groups,
+    default=groups,
+    key="experiment_filter"
 )
 
-if st.sidebar.button("Reset filters"):
-    st.rerun()
+
+# RESET BUTTON
+st.sidebar.button(
+    "Reset filters",
+    on_click=reset_filters,
+    use_container_width=False
+)
 
 
 # =========================================================
