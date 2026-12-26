@@ -1,14 +1,11 @@
-from pathlib import Path
-import json
 
+from pathlib import Path
 import pandas as pd
 import streamlit as st
 import plotly.express as px
-import plotly.graph_objects as go
-
 
 # =========================================================
-# PAGE CONFIGURATION
+# ZIPTTO NIGHT OWL — PUBLIC DEPLOYMENT DASHBOARD
 # =========================================================
 
 st.set_page_config(
@@ -18,409 +15,205 @@ st.set_page_config(
 )
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-DATA_DIR = BASE_DIR / "data"
-PROCESSED_DIR = DATA_DIR / "processed"
-RAW_DIR = DATA_DIR / "1797833337810-zippto_night_owl_v1.1"
-
-ORDERS_FILE = PROCESSED_DIR / "orders_analysis_ready.csv"
-STORES_FILE = RAW_DIR / "stores.csv"
-ASSIGNMENTS_FILE = RAW_DIR / "experiment_assignment.csv"
-COST_FILE = RAW_DIR / "cost_sheet.json"
-
-LAUNCH_DATE = pd.Timestamp("2026-09-28")
-NIGHT_START = 0
-NIGHT_END = 3
-
+DATA_DIR = BASE_DIR / "deployment_data"
+ORDERS_FILE = DATA_DIR / "orders_summary.csv"
 
 # =========================================================
 # THEME
 # =========================================================
 
-BG_COLOR = "#FFF9E9"
-SIDEBAR_COLOR = "#FFF0C2"
+BG = "#FFF9E9"
+SIDEBAR = "#FFF0C2"
 GREEN = "#315C48"
 SAGE = "#6F947D"
 LIGHT_GREEN = "#A8BFAE"
 GOLD = "#D9A441"
-TEXT_COLOR = "#343A32"
-GRID_COLOR = "#E8E0CF"
+TEXT = "#343A32"
+GRID = "#E8E0CF"
 WHITE = "#FFFFFF"
 
-
-st.markdown(
-    f"""
-    <style>
-        .stApp {{
-            background-color: {BG_COLOR};
-            color: {TEXT_COLOR};
-        }}
-
-        [data-testid="stSidebar"] {{
-            background-color: {SIDEBAR_COLOR};
-            border-right: 1px solid #D9CDAA;
-        }}
-
-        h1, h2, h3 {{
-            color: {GREEN} !important;
-            font-weight: 700 !important;
-        }}
-
-        p, label, .stMarkdown {{
-            color: #686B62;
-        }}
-
-        [data-testid="stMetric"] {{
-            background-color: {WHITE};
-            border: 1px solid #E9E2D1;
-            padding: 20px 18px;
-            border-radius: 16px;
-            box-shadow: 0 3px 12px rgba(70, 75, 55, 0.06);
-            min-height: 120px;
-        }}
-
-        [data-testid="stMetricLabel"] {{
-            color: #77786F !important;
-            font-size: 14px !important;
-        }}
-
-        [data-testid="stMetricValue"] {{
-            color: {GREEN} !important;
-            font-size: 25px !important;
-            font-weight: 650 !important;
-        }}
-
-        div[data-baseweb="select"] > div,
-        div[data-baseweb="input"] > div {{
-            background-color: {WHITE};
-            border-radius: 8px;
-        }}
-
-        .block-container {{
-            padding-top: 2rem;
-            padding-bottom: 3rem;
-        }}
-
-        hr {{
-            border-color: #D9D0B9;
-        }}
-
-        [data-testid="stDataFrame"] {{
-            background-color: {WHITE};
-            border-radius: 10px;
-        }}
-    </style>
-    """,
-    unsafe_allow_html=True
-)
+st.markdown(f"""
+<style>
+.stApp {{
+    background-color: {BG};
+    color: {TEXT};
+}}
+[data-testid="stSidebar"] {{
+    background-color: {SIDEBAR};
+    border-right: 1px solid #D9CDAA;
+}}
+h1, h2, h3, h4 {{
+    color: {GREEN} !important;
+    font-weight: 700 !important;
+}}
+p, label, .stMarkdown {{
+    color: #686B62;
+}}
+[data-testid="stMetric"] {{
+    background-color: {WHITE};
+    border: 1px solid #E9E2D1;
+    padding: 18px;
+    border-radius: 16px;
+    min-height: 115px;
+}}
+[data-testid="stMetricLabel"] {{
+    color: #77786F !important;
+}}
+[data-testid="stMetricValue"] {{
+    color: {GREEN} !important;
+    font-size: 25px !important;
+}}
+[data-testid="stChatInput"] textarea {{
+    color: {GREEN} !important;
+    -webkit-text-fill-color: {GREEN} !important;
+    caret-color: {GREEN} !important;
+    background-color: {WHITE} !important;
+}}
+[data-testid="stChatInput"] textarea::placeholder {{
+    color: #888888 !important;
+    -webkit-text-fill-color: #888888 !important;
+}}
+[data-testid="stChatMessage"] {{
+    background-color: {WHITE};
+    border: 1px solid #E9E2D1;
+    border-radius: 12px;
+}}
+.stButton > button {{
+    border: 1px solid #D9D0B9;
+    border-radius: 9px;
+    color: {GREEN};
+    background-color: {WHITE};
+}}
+.stButton > button:hover {{
+    border-color: {GREEN};
+    color: {GREEN};
+}}
+.block-container {{
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+}}
+hr {{
+    border-color: #D9D0B9;
+}}
+</style>
+""", unsafe_allow_html=True)
 
 
 # =========================================================
-# HELPER FUNCTIONS
+# HELPERS
 # =========================================================
-
-def money_millions(value):
-    return f"₹{value / 1_000_000:.2f}M"
-
 
 def money(value):
     return f"₹{value:,.2f}"
 
 
-def style_chart(fig):
-    """Apply the dashboard's cream and forest-green chart theme."""
+def millions(value):
+    return f"₹{value / 1_000_000:.2f}M"
 
+
+def divide(a, b):
+    return a / b if b else 0
+
+
+def chart_style(fig):
     fig.update_layout(
-        paper_bgcolor=BG_COLOR,
-        plot_bgcolor=BG_COLOR,
-        font=dict(
-            color=TEXT_COLOR,
-            family="Arial"
-        ),
-        title_font=dict(
-            color=GREEN,
-            size=18
-        ),
+        paper_bgcolor=BG,
+        plot_bgcolor=BG,
+        font=dict(color=TEXT, family="Arial"),
+        title_font=dict(color=GREEN, size=18),
         xaxis=dict(
             showgrid=False,
-            linecolor=GRID_COLOR,
-            tickfont=dict(color=TEXT_COLOR)
+            linecolor=GRID,
+            tickfont=dict(color=TEXT)
         ),
         yaxis=dict(
             showgrid=True,
-            gridcolor=GRID_COLOR,
-            zerolinecolor=GRID_COLOR,
-            tickfont=dict(color=TEXT_COLOR)
+            gridcolor=GRID,
+            zerolinecolor=GRID,
+            tickfont=dict(color=TEXT)
         ),
         legend=dict(
-            font=dict(color=TEXT_COLOR),
-            bgcolor=BG_COLOR
+            font=dict(color=TEXT),
+            bgcolor=BG
         ),
         margin=dict(l=20, r=20, t=55, b=20)
     )
-
     return fig
 
 
-def rider_cost_for_hour(hour):
-    if hour <= 3:
-        return 58.0
-    elif hour <= 5:
-        return 42.0
-    elif hour <= 21:
-        return 34.0
-    return 42.0
-
-
 # =========================================================
-# LOAD DATA
+# LOAD AGGREGATED DATA
 # =========================================================
 
 @st.cache_data
 def load_data():
 
-    orders = pd.read_csv(ORDERS_FILE)
-    stores = pd.read_csv(STORES_FILE)
-    assignments = pd.read_csv(ASSIGNMENTS_FILE)
+    if not ORDERS_FILE.exists():
+        raise FileNotFoundError(
+            f"Deployment file not found: {ORDERS_FILE}"
+        )
 
-    with open(COST_FILE, "r", encoding="utf-8") as file:
-        costs = json.load(file)
+    df = pd.read_csv(ORDERS_FILE)
 
-    orders["created_at_ist"] = pd.to_datetime(
-        orders["created_at_ist"],
-        errors="coerce"
+    required = [
+        "date", "week_start", "city", "hour",
+        "experiment_group", "orders", "gmv",
+        "discounts", "delivery_fees", "net_revenue",
+        "rider_cost", "variable_contribution",
+        "on_time_count", "night_orders",
+        "allocated_night_cost"
+    ]
+
+    missing = [c for c in required if c not in df.columns]
+
+    if missing:
+        raise ValueError(
+            f"Missing columns in orders_summary.csv: {missing}"
+        )
+
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df["week_start"] = pd.to_datetime(
+        df["week_start"], errors="coerce"
     )
 
-    orders = orders.dropna(
-        subset=["created_at_ist"]
+    numeric = [
+        "hour", "orders", "gmv", "discounts",
+        "delivery_fees", "net_revenue", "rider_cost",
+        "variable_contribution", "on_time_count",
+        "night_orders", "allocated_night_cost"
+    ]
+
+    for col in numeric:
+        df[col] = pd.to_numeric(
+            df[col], errors="coerce"
+        ).fillna(0)
+
+    df["city"] = df["city"].fillna("Unknown").astype(str)
+
+    df["experiment_group"] = (
+        df["experiment_group"]
+        .fillna("Not assigned")
+        .astype(str)
+    )
+
+    df = df.dropna(
+        subset=["date", "week_start"]
     ).copy()
 
-    orders["order_date"] = (
-        orders["created_at_ist"].dt.date
-    )
+    df["hour"] = df["hour"].astype(int)
 
-    orders["order_hour"] = (
-        orders["created_at_ist"].dt.hour
-    )
-
-    orders["week_start"] = (
-        orders["created_at_ist"]
-        .dt.to_period("W-SUN")
-        .apply(lambda x: x.start_time.date())
-    )
-
-    orders["is_night"] = (
-        orders["order_hour"].between(
-            NIGHT_START, NIGHT_END
-        )
-    )
-
-    # Attach experiment assignment to each customer.
-    if "experiment_group" in assignments.columns:
-
-        orders = orders.merge(
-            assignments[
-                ["customer_id", "experiment_group"]
-            ],
-            on="customer_id",
-            how="left",
-            validate="many_to_one"
-        )
-
-    else:
-        orders["experiment_group"] = "Unknown"
-
-    orders["experiment_group"] = (
-        orders["experiment_group"]
-        .fillna("Unknown")
-    )
-
-    stores["night_enabled"] = (
-        stores["night_enabled"]
-        .astype(str)
-        .str.lower()
-        .isin(["true", "1", "yes"])
-    )
-
-    return orders, stores, costs
+    return df
 
 
 try:
-    orders, stores, costs = load_data()
-
-except Exception as error:
-    st.error(f"Could not load the project data: {error}")
-    st.info(
-        "Check that the processed orders, stores, "
-        "experiment assignments and cost sheet are "
-        "in their expected project folders."
-    )
+    data = load_data()
+except Exception as e:
+    st.error(f"Unable to load dashboard: {e}")
     st.stop()
 
-
-# =========================================================
-# VALIDATE AND PREPARE ORDER DATA
-# =========================================================
-
-required_columns = [
-    "order_id",
-    "customer_id",
-    "city",
-    "store_id",
-    "created_at_ist",
-    "order_hour",
-    "status",
-    "gmv",
-    "discount",
-    "delivery_fee",
-    "promised_minutes",
-    "delivered_minutes"
-]
-
-missing_columns = [
-    column for column in required_columns
-    if column not in orders.columns
-]
-
-if missing_columns:
-    st.error(
-        f"Missing required order columns: {missing_columns}"
-    )
+if data.empty:
+    st.error("No deployment data is available.")
     st.stop()
-
-
-numeric_columns = [
-    "gmv",
-    "discount",
-    "delivery_fee",
-    "promised_minutes",
-    "delivered_minutes"
-]
-
-for column in numeric_columns:
-    orders[column] = pd.to_numeric(
-        orders[column],
-        errors="coerce"
-    ).fillna(0)
-
-
-orders["status"] = (
-    orders["status"].astype(str).str.upper()
-)
-
-delivered_all = orders[
-    orders["status"] == "DELIVERED"
-].copy()
-
-refunds_all = orders[
-    orders["status"] == "REFUNDED"
-].copy()
-
-
-if delivered_all.empty:
-    st.error("No delivered orders were found.")
-    st.stop()
-
-
-# =========================================================
-# REFUND LINKING
-# =========================================================
-
-refunds_all["original_order_id"] = (
-    refunds_all["order_id"]
-    .astype(str)
-    .str.replace(r"-R$", "", regex=True)
-)
-
-original_lookup = (
-    delivered_all[
-        [
-            "order_id",
-            "created_at_ist",
-            "city",
-            "store_id",
-            "customer_id"
-        ]
-    ]
-    .drop_duplicates("order_id")
-)
-
-refunds_all = refunds_all.merge(
-    original_lookup,
-    left_on="original_order_id",
-    right_on="order_id",
-    how="left",
-    suffixes=("_refund", "_original")
-)
-
-refunds_all["original_date"] = (
-    refunds_all["created_at_ist_original"]
-)
-
-refunds_all["original_city"] = (
-    refunds_all["city_original"]
-)
-
-refunds_all["original_store_id"] = (
-    refunds_all["store_id_original"]
-)
-# Cost configuration — define these before calculating refund impact.
-gross_margin_rate = float(costs["gross_margin_on_goods"])
-packaging_cost = float(costs["packaging_cost_per_order"])
-night_store_cost = float(costs["night_store_cost_per_store_per_night_inr"])
-
-# Refund impact is the negative gross-margin component of refunded GMV.
-refunds_all["refund_impact"] = (
-    -gross_margin_rate * refunds_all["gmv"].abs()
-)
-
-refunds_all["refund_date_only"] = (
-    pd.to_datetime(
-        refunds_all["original_date"],
-        errors="coerce"
-    ).dt.date
-)
-
-
-# =========================================================
-# COST CALCULATIONS
-# =========================================================
-
-gross_margin_rate = float(
-    costs["gross_margin_on_goods"]
-)
-
-packaging_cost = float(
-    costs["packaging_cost_per_order"]
-)
-
-night_store_cost = float(
-    costs["night_store_cost_per_store_per_night_inr"]
-)
-
-
-delivered_all["rider_cost"] = (
-    delivered_all["order_hour"]
-    .apply(rider_cost_for_hour)
-)
-
-delivered_all["net_revenue"] = (
-    gross_margin_rate
-    * (
-        delivered_all["gmv"]
-        - delivered_all["discount"]
-    )
-    + delivered_all["delivery_fee"]
-)
-
-delivered_all["variable_contribution"] = (
-    delivered_all["net_revenue"]
-    - delivered_all["rider_cost"]
-    - packaging_cost
-)
-
-delivered_all["date_only"] = (
-    delivered_all["created_at_ist"].dt.date
-)
 
 
 # =========================================================
@@ -429,24 +222,8 @@ delivered_all["date_only"] = (
 
 st.sidebar.title("🌙 Dashboard Filters")
 
-# Only use dates from the launch period onward.
-launch_date_only = LAUNCH_DATE.date()
-
-available_dates = orders.loc[
-    orders["order_date"] >= launch_date_only,
-    "order_date"
-].dropna()
-
-if available_dates.empty:
-    st.error(
-        "No delivered orders are available on or after "
-        "the launch date."
-    )
-    st.stop()
-
-
-min_date = min(available_dates)
-max_date = max(available_dates)
+min_date = data["date"].min().date()
+max_date = data["date"].max().date()
 
 date_range = st.sidebar.date_input(
     "Date range",
@@ -455,21 +232,14 @@ date_range = st.sidebar.date_input(
     max_value=max_date
 )
 
-if (
-    isinstance(date_range, (tuple, list))
-    and len(date_range) == 2
-):
+if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
     start_date, end_date = date_range
+elif isinstance(date_range, (tuple, list)) and len(date_range) == 1:
+    start_date = end_date = date_range[0]
 else:
     start_date, end_date = min_date, max_date
 
-
-cities = sorted(
-    delivered_all.loc[
-        delivered_all["date_only"] >= launch_date_only,
-        "city"
-    ].dropna().unique()
-)
+cities = sorted(data["city"].unique())
 
 selected_cities = st.sidebar.multiselect(
     "City",
@@ -477,40 +247,31 @@ selected_cities = st.sidebar.multiselect(
     default=cities
 )
 
-
-hour_options = {
-    "All hours": None,
-    "Night (00:00–03:59)": "night",
-    "Early morning (04:00–05:59)": "early",
-    "Day (06:00–21:59)": "day",
-    "Late night (22:00–23:59)": "late"
+hour_bands = {
+    "All hours": list(range(24)),
+    "Night (00:00–03:59)": [0, 1, 2, 3],
+    "Early morning (04:00–05:59)": [4, 5],
+    "Day (06:00–21:59)": list(range(6, 22)),
+    "Late night (22:00–23:59)": [22, 23]
 }
 
-selected_hour_band = st.sidebar.selectbox(
-    "Hour band",
-    list(hour_options.keys())
+selected_band = st.sidebar.selectbox(
+    "Hour",
+    list(hour_bands.keys())
 )
 
+selected_hours = hour_bands[selected_band]
 
-# Only include weeks that overlap the launch period.
-launch_orders = delivered_all[
-    delivered_all["date_only"] >= launch_date_only
-].copy()
-
-weeks = sorted(
-    launch_orders["week_start"].dropna().unique()
-)
+weeks = sorted(data["week_start"].unique())
 
 selected_weeks = st.sidebar.multiselect(
     "Week starting",
     weeks,
-    default=weeks
+    default=weeks,
+    format_func=lambda x: pd.Timestamp(x).strftime("%d %b %Y")
 )
 
-
-groups = sorted(
-    launch_orders["experiment_group"].dropna().unique()
-)
+groups = sorted(data["experiment_group"].unique())
 
 selected_groups = st.sidebar.multiselect(
     "Experiment group",
@@ -518,404 +279,88 @@ selected_groups = st.sidebar.multiselect(
     default=groups
 )
 
+if st.sidebar.button("Reset filters"):
+    st.rerun()
+
 
 # =========================================================
-# APPLY DATE, CITY, WEEK AND GROUP FILTERS
+# FILTER DATA
 # =========================================================
 
-filtered = delivered_all[
-    (delivered_all["date_only"] >= start_date)
-    & (delivered_all["date_only"] <= end_date)
-    & (delivered_all["date_only"] >= launch_date_only)
-    & (delivered_all["city"].isin(selected_cities))
-    & (delivered_all["week_start"].isin(selected_weeks))
-    & (delivered_all["experiment_group"].isin(selected_groups))
+filtered = data[
+    data["date"].dt.date.between(start_date, end_date)
+    & data["city"].isin(selected_cities)
+    & data["hour"].isin(selected_hours)
+    & data["week_start"].isin(selected_weeks)
+    & data["experiment_group"].isin(selected_groups)
 ].copy()
 
+if filtered.empty:
+    st.warning("No data matches the selected filters.")
+    st.stop()
 
-# Apply hour filter.
-if selected_hour_band == "Night (00:00–03:59)":
-    filtered = filtered[
-        filtered["is_night"]
-    ]
-
-elif selected_hour_band == "Early morning (04:00–05:59)":
-    filtered = filtered[
-        filtered["order_hour"].between(4, 5)
-    ]
-
-elif selected_hour_band == "Day (06:00–21:59)":
-    filtered = filtered[
-        filtered["order_hour"].between(6, 21)
-    ]
-
-elif selected_hour_band == "Late night (22:00–23:59)":
-    filtered = filtered[
-        filtered["order_hour"].between(22, 23)
-    ]
-
-
-# =========================================================
-# FIXED NIGHT STORE COST
-# =========================================================
-
-# Fixed cost is based on enabled stores and calendar nights.
-# It is not based on the number of orders.
-
-operating_stores = stores[
-    stores["night_enabled"]
-    & stores["city"].isin(selected_cities)
-].copy()
-
-period_start = max(
-    pd.Timestamp(start_date),
-    LAUNCH_DATE
-)
-
-period_end = pd.Timestamp(end_date)
-
-if period_end < period_start:
-    number_of_nights = 0
-else:
-    number_of_nights = len(
-        pd.date_range(
-            start=period_start,
-            end=period_end,
-            freq="D"
-        )
-    )
-
-fixed_night_cost = (
-    len(operating_stores)
-    * number_of_nights
-    * night_store_cost
-)
-
-
-# Allocate each store-night's cost across all its
-# delivered night orders, before group/week/hour filters.
-
-allocation_orders = delivered_all[
-    (delivered_all["date_only"] >= period_start.date())
-    & (delivered_all["date_only"] <= period_end.date())
-    & (delivered_all["city"].isin(selected_cities))
-    & (delivered_all["is_night"])
-].copy()
-
-allocation_counts = (
-    allocation_orders
-    .groupby(["store_id", "date_only"])
-    .size()
-    .to_dict()
-)
-
-
-def get_allocated_store_cost(row):
-
-    if not row["is_night"]:
-        return 0.0
-
-    count = allocation_counts.get(
-        (row["store_id"], row["date_only"]),
-        0
-    )
-
-    if count == 0:
-        return 0.0
-
-    return night_store_cost / count
-
-
-filtered["allocated_night_cost"] = (
-    filtered.apply(
-        get_allocated_store_cost,
-        axis=1
-    )
-)
-
-
-# =========================================================
-# REFUND FILTERING
-# =========================================================
-
-selected_refunds = refunds_all[
-    refunds_all["original_date"].notna()
-    & (
-        refunds_all["refund_date_only"]
-        >= start_date
-    )
-    & (
-        refunds_all["refund_date_only"]
-        <= end_date
-    )
-    & (
-        refunds_all["original_city"]
-        .isin(selected_cities)
-    )
-    & (
-        refunds_all["refund_date_only"]
-        >= launch_date_only
-    )
-].copy()
-
-
-if not selected_refunds.empty:
-
-    selected_refunds["original_hour"] = (
-        pd.to_datetime(
-            selected_refunds["original_date"]
-        ).dt.hour
-    )
-
-    selected_refunds["original_week"] = (
-        pd.to_datetime(
-            selected_refunds["original_date"]
-        )
-        .dt.to_period("W-SUN")
-        .apply(lambda x: x.start_time.date())
-    )
-
-    # Apply hour filter using original order time.
-    if selected_hour_band == "Night (00:00–03:59)":
-        selected_refunds = selected_refunds[
-            selected_refunds["original_hour"].between(0, 3)
-        ]
-
-    elif selected_hour_band == "Early morning (04:00–05:59)":
-        selected_refunds = selected_refunds[
-            selected_refunds["original_hour"].between(4, 5)
-        ]
-
-    elif selected_hour_band == "Day (06:00–21:59)":
-        selected_refunds = selected_refunds[
-            selected_refunds["original_hour"].between(6, 21)
-        ]
-
-    elif selected_hour_band == "Late night (22:00–23:59)":
-        selected_refunds = selected_refunds[
-            selected_refunds["original_hour"].between(22, 23)
-        ]
-
-    # Apply week filter.
-    selected_refunds = selected_refunds[
-        selected_refunds["original_week"].isin(selected_weeks)
-    ].copy()
-
-    # Recover the original order's experiment group.
-    group_lookup = (
-        delivered_all
-        .drop_duplicates("order_id")
-        .set_index("order_id")["experiment_group"]
-    )
-
-    selected_refunds["experiment_group"] = (
-        selected_refunds["original_order_id"]
-        .map(group_lookup)
-    )
-
-    selected_refunds = selected_refunds[
-        selected_refunds["experiment_group"].isin(
-            selected_groups
-        )
-    ].copy()
-
-
-refund_impact_total = (
-    selected_refunds["refund_impact"].sum()
-    if not selected_refunds.empty
-    else 0.0
-)
 
 # =========================================================
 # HEADER
 # =========================================================
 
-st.markdown(
-    """
-    <h1 style="text-align:center; color:#315C48;">
-        🌙 Zippto Night Owl
-    </h1>
-    <p style="text-align:center; color:#686B62;">
-        Business Performance & Profitability Dashboard |
-        Night Operations | India AI Open
-    </p>
-    """,
-    unsafe_allow_html=True
-)
+st.markdown("""
+<h1 style="text-align:center;color:#315C48;">
+🌙 ZIPTTO NIGHT OWL
+</h1>
+<p style="text-align:center;">
+Business Performance & Profitability Dashboard |
+Night Operations Analytics
+</p>
+""", unsafe_allow_html=True)
 
 st.divider()
-
-
-# =========================================================
-# CHECK FILTER RESULTS
-# =========================================================
-
-if filtered.empty:
-    st.warning(
-        "No delivered orders match the selected filters. "
-        "Please adjust the date, city, week, hour or experiment filters."
-    )
-    st.stop()
-
-
-# =========================================================
-# DETERMINE WHETHER THE VIEW IS THE FULL SELECTED SCOPE
-# =========================================================
-
-all_weeks_selected = set(selected_weeks) == set(weeks)
-all_groups_selected = set(selected_groups) == set(groups)
-all_hours_selected = selected_hour_band == "All hours"
-
-full_scope_view = (
-    all_weeks_selected
-    and all_groups_selected
-    and all_hours_selected
-)
-
-# For the full selected city/date period, use the complete fixed
-# operating cost, including zero-order store-nights.
-#
-# For a narrowed view, use only the allocated cost attached to
-# the orders in that view. Do not charge an entire shared fixed
-# cost to a selected hour band or experiment group.
-
-if full_scope_view:
-    fixed_cost_for_view = fixed_night_cost
-else:
-    fixed_cost_for_view = (
-        filtered["allocated_night_cost"].sum()
-    )
 
 
 # =========================================================
 # KPI CALCULATIONS
 # =========================================================
 
-order_count = len(filtered)
+orders = filtered["orders"].sum()
+gmv = filtered["gmv"].sum()
+revenue = filtered["net_revenue"].sum()
+rider_cost = filtered["rider_cost"].sum()
+variable_contribution = filtered["variable_contribution"].sum()
+night_orders = filtered["night_orders"].sum()
+on_time_orders = filtered["on_time_count"].sum()
+allocated_cost = filtered["allocated_night_cost"].sum()
 
-net_gmv = (
-    filtered["gmv"] - filtered["discount"]
-).sum()
-
-aov = filtered["gmv"].mean()
-
-night_orders = int(
-    filtered["is_night"].sum()
-)
-
-night_share = (
-    night_orders / order_count * 100
-    if order_count else 0
-)
-
-repeat_customers = (
-    filtered.groupby("customer_id").size()
-)
-
-repeat_rate = (
-    (repeat_customers >= 2).mean() * 100
-    if len(repeat_customers) else 0
-)
-
-on_time = (
-    (
-        filtered["delivered_minutes"]
-        <= filtered["promised_minutes"]
-    ).mean() * 100
-)
-
-net_revenue = filtered["net_revenue"].sum()
-
-rider_total = filtered["rider_cost"].sum()
-
-packaging_total = order_count * packaging_cost
-
-variable_contribution_total = (
-    filtered["variable_contribution"].sum()
-)
-
-contribution = (
-    variable_contribution_total
-    + refund_impact_total
-    - fixed_cost_for_view
-)
-
-margin_per_order = (
-    contribution / order_count
-    if order_count else 0
-)
+aov = divide(gmv, orders)
+night_share = divide(night_orders, orders) * 100
+on_time_rate = divide(on_time_orders, orders) * 100
+contribution_per_order = divide(variable_contribution, orders)
 
 
 # =========================================================
-# BUSINESS PERFORMANCE
+# BUSINESS OVERVIEW
 # =========================================================
 
-st.header("Business Performance")
+st.header("Business Overview")
 
-k1, k2, k3, k4 = st.columns(4)
+a, b, c, d = st.columns(4)
 
-k1.metric(
-    "Delivered Orders",
-    f"{order_count:,}"
-)
+a.metric("Delivered Orders", f"{orders:,.0f}")
+b.metric("Net GMV", millions(gmv))
+c.metric("Average Order Value", money(aov))
+d.metric("Night Order Share", f"{night_share:.2f}%")
 
-k2.metric(
-    "Net GMV",
-    money_millions(net_gmv)
-)
+a, b, c, d = st.columns(4)
 
-k3.metric(
-    "Average Order Value",
-    money(aov)
-)
-
-k4.metric(
-    "Contribution Margin / Order",
-    money(margin_per_order)
-)
-
-k5, k6, k7, k8 = st.columns(4)
-
-k5.metric(
-    "Night Order Share",
-    f"{night_share:.2f}%"
-)
-
-k6.metric(
-    "Repeat Customer Rate",
-    f"{repeat_rate:.2f}%"
-)
-
-k7.metric(
-    "On-time Delivery",
-    f"{on_time:.2f}%"
-)
-
-k8.metric(
-    "Total Contribution Margin",
-    money_millions(contribution)
-)
-
-if full_scope_view:
-    st.caption(
-        "Contribution margin includes variable contribution, "
-        "linked refund impact and the full night-store fixed cost "
-        "for the selected cities and date range. Zero-order "
-        "store-nights are included."
-    )
-else:
-    st.caption(
-        "This is a filtered subset. Shared night-store fixed costs "
-        "are represented only by the allocated costs attached to "
-        "orders in this view. The full zero-order store-night cost "
-        "is included in the overall city/date operating-period view."
-    )
+a.metric("Night Orders", f"{night_orders:,.0f}")
+b.metric("On-Time Delivery", f"{on_time_rate:.2f}%")
+c.metric("Net Revenue", millions(revenue))
+d.metric("Variable Contribution", millions(variable_contribution))
 
 st.divider()
 
 
 # =========================================================
-# PROFITABILITY BREAKDOWN
+# PROFITABILITY
 # =========================================================
 
 st.header("Profitability Breakdown")
@@ -924,170 +369,29 @@ profitability = pd.DataFrame({
     "Metric": [
         "Net revenue",
         "Rider cost",
-        "Packaging cost",
-        "Refund impact",
-        "Night-store fixed cost",
-        "Contribution margin"
+        "Variable contribution",
+        "Allocated active night-store cost"
     ],
-    "Amount (₹)": [
-        net_revenue,
-        -rider_total,
-        -packaging_total,
-        refund_impact_total,
-        -fixed_cost_for_view,
-        contribution
+    "Amount": [
+        revenue,
+        -rider_cost,
+        variable_contribution,
+        -allocated_cost
     ]
 })
 
 st.dataframe(
     profitability.style.format({
-        "Amount (₹)": "₹{:,.2f}"
-    }),
-    use_container_width=True,
-    hide_index=True
-)
-
-if full_scope_view:
-    st.caption(
-        f"Full night-store fixed cost: {money(fixed_night_cost)}. "
-        "This includes all night-enabled stores in the selected "
-        "cities for every calendar night in the selected date range, "
-        "including nights with zero delivered orders."
-    )
-else:
-    st.caption(
-        "The filtered view uses the allocated share of store-night "
-        "costs associated with its selected orders. It does not "
-        "assign the entire shared operating cost to a subset."
-    )
-
-st.divider()
-
-
-# =========================================================
-# DAY VS NIGHT PERFORMANCE
-# =========================================================
-
-st.header("Day vs Night Performance")
-
-day_night = filtered.copy()
-
-day_night["Period"] = (
-    day_night["is_night"]
-    .map({
-        True: "Night",
-        False: "Day"
-    })
-)
-
-day_night_summary = (
-    day_night.groupby("Period")
-    .agg(
-        Orders=("order_id", "count"),
-        GMV=("gmv", "sum"),
-        AOV=("gmv", "mean"),
-        Net_Revenue=("net_revenue", "sum"),
-        Rider_Cost=("rider_cost", "sum"),
-        Customers=("customer_id", "nunique"),
-        Allocated_Night_Cost=(
-            "allocated_night_cost",
-            "sum"
-        )
-    )
-    .reset_index()
-)
-
-day_night_summary["Packaging_Cost"] = (
-    day_night_summary["Orders"] * packaging_cost
-)
-
-# Calculate on-time delivery without groupby.apply.
-day_night["on_time_flag"] = (
-    day_night["delivered_minutes"]
-    <= day_night["promised_minutes"]
-)
-
-on_time_by_period = (
-    day_night.groupby("Period")["on_time_flag"]
-    .mean()
-    .mul(100)
-)
-
-day_night_summary["On_time_percent"] = (
-    day_night_summary["Period"]
-    .map(on_time_by_period)
-)
-
-# Attribute refunds to the original order's day/night period.
-if not selected_refunds.empty:
-
-    selected_refunds["Period"] = (
-        selected_refunds["original_hour"]
-        .between(0, 3)
-        .map({
-            True: "Night",
-            False: "Day"
-        })
-    )
-
-    refund_by_period = (
-        selected_refunds.groupby("Period")["refund_impact"]
-        .sum()
-    )
-
-else:
-    refund_by_period = pd.Series(dtype=float)
-
-day_night_summary["Refund_Impact"] = (
-    day_night_summary["Period"]
-    .map(refund_by_period)
-    .fillna(0.0)
-)
-
-day_night_summary["Contribution"] = (
-    day_night_summary["Net_Revenue"]
-    - day_night_summary["Rider_Cost"]
-    - day_night_summary["Packaging_Cost"]
-    + day_night_summary["Refund_Impact"]
-    - day_night_summary["Allocated_Night_Cost"]
-)
-
-day_night_summary["Margin_per_order"] = (
-    day_night_summary["Contribution"]
-    / day_night_summary["Orders"]
-)
-
-st.dataframe(
-    day_night_summary[
-        [
-            "Period",
-            "Orders",
-            "GMV",
-            "AOV",
-            "Refund_Impact",
-            "Allocated_Night_Cost",
-            "Contribution",
-            "Margin_per_order",
-            "On_time_percent",
-            "Customers"
-        ]
-    ].style.format({
-        "GMV": "₹{:,.2f}",
-        "AOV": "₹{:,.2f}",
-        "Refund_Impact": "₹{:,.2f}",
-        "Allocated_Night_Cost": "₹{:,.2f}",
-        "Contribution": "₹{:,.2f}",
-        "Margin_per_order": "₹{:,.2f}",
-        "On_time_percent": "{:.2f}%"
+        "Amount": "₹{:,.2f}"
     }),
     use_container_width=True,
     hide_index=True
 )
 
 st.caption(
-    "Day/night contribution uses the allocated night-store cost "
-    "attached to delivered night orders. The overall profitability "
-    "section separately includes zero-order store-night costs."
+    "Variable contribution is before allocated night-store costs. "
+    "Allocated costs cover active store-night orders represented "
+    "in the aggregate file. Zero-order store-nights are excluded."
 )
 
 st.divider()
@@ -1100,150 +404,170 @@ st.divider()
 st.header("City Performance")
 
 city_summary = (
-    filtered.groupby("city")
+    filtered.groupby("city", as_index=False)
     .agg(
-        Orders=("order_id", "count"),
-        Net_GMV=("gmv", "sum"),
-        AOV=("gmv", "mean"),
+        Orders=("orders", "sum"),
+        GMV=("gmv", "sum"),
         Revenue=("net_revenue", "sum"),
-        Rider_Cost=("rider_cost", "sum")
+        Contribution=("variable_contribution", "sum"),
+        Night_Orders=("night_orders", "sum"),
+        On_Time=("on_time_count", "sum")
     )
-    .reset_index()
 )
 
-city_summary["Packaging_Cost"] = (
-    city_summary["Orders"] * packaging_cost
+city_summary["AOV"] = (
+    city_summary["GMV"]
+    / city_summary["Orders"].replace(0, float("nan"))
 )
 
-city_summary["Contribution_before_refunds"] = (
-    city_summary["Revenue"]
-    - city_summary["Rider_Cost"]
-    - city_summary["Packaging_Cost"]
+city_summary["Contribution_per_Order"] = (
+    city_summary["Contribution"]
+    / city_summary["Orders"].replace(0, float("nan"))
 )
 
-city_summary["Margin_per_order"] = (
-    city_summary["Contribution_before_refunds"]
-    / city_summary["Orders"]
+city_summary["On_Time_Rate"] = (
+    city_summary["On_Time"]
+    / city_summary["Orders"].replace(0, float("nan")) * 100
 )
 
-city_col1, city_col2 = st.columns(2)
+left, right = st.columns(2)
 
-with city_col1:
-
-    fig_city_orders = px.bar(
+with left:
+    fig = px.bar(
         city_summary,
         x="city",
         y="Orders",
-        title="Delivered Orders by City",
         color="city",
-        color_discrete_sequence=[
-            GREEN,
-            SAGE,
-            LIGHT_GREEN,
-            GOLD
-        ],
-        labels={
-            "city": "City",
-            "Orders": "Delivered Orders"
-        }
+        title="Delivered Orders by City",
+        color_discrete_sequence=[GREEN, SAGE, LIGHT_GREEN, GOLD]
     )
+    fig.update_layout(showlegend=False)
+    st.plotly_chart(chart_style(fig), use_container_width=True)
 
-    fig_city_orders.update_layout(
-        showlegend=False
-    )
-
-    st.plotly_chart(
-        style_chart(fig_city_orders),
-        use_container_width=True
-    )
-
-
-with city_col2:
-
-    fig_city_margin = px.bar(
+with right:
+    fig = px.bar(
         city_summary,
         x="city",
-        y="Margin_per_order",
-        title="Variable Contribution per Order by City",
+        y="Contribution",
         color="city",
-        color_discrete_sequence=[
-            GREEN,
-            SAGE,
-            LIGHT_GREEN,
-            GOLD
-        ],
-        labels={
-            "city": "City",
-            "Margin_per_order": "Contribution per Order (₹)"
-        }
+        title="Variable Contribution by City",
+        color_discrete_sequence=[GREEN, SAGE, LIGHT_GREEN, GOLD]
     )
-
-    fig_city_margin.update_layout(
-        showlegend=False
-    )
-
-    st.plotly_chart(
-        style_chart(fig_city_margin),
-        use_container_width=True
-    )
-
+    fig.update_layout(showlegend=False)
+    st.plotly_chart(chart_style(fig), use_container_width=True)
 
 st.dataframe(
     city_summary.style.format({
-        "Net_GMV": "₹{:,.2f}",
-        "AOV": "₹{:,.2f}",
+        "GMV": "₹{:,.2f}",
         "Revenue": "₹{:,.2f}",
-        "Rider_Cost": "₹{:,.2f}",
-        "Contribution_before_refunds": "₹{:,.2f}",
-        "Margin_per_order": "₹{:,.2f}"
+        "Contribution": "₹{:,.2f}",
+        "AOV": "₹{:,.2f}",
+        "Contribution_per_Order": "₹{:,.2f}",
+        "On_Time_Rate": "{:.2f}%"
     }),
     use_container_width=True,
     hide_index=True
-)
-
-st.caption(
-    "City-level contribution is before refund impact and "
-    "night-store fixed costs. The profitability breakdown "
-    "shows the adjusted overall contribution."
 )
 
 st.divider()
 
 
 # =========================================================
-# HOURLY DEMAND
+# DAY VS NIGHT
 # =========================================================
 
-st.header("Hourly Demand")
+st.header("Day vs Night Performance")
+
+day_night = filtered.copy()
+day_night["Period"] = day_night["hour"].between(0, 3).map(
+    {True: "Night", False: "Day"}
+)
+
+dn = (
+    day_night.groupby("Period", as_index=False)
+    .agg(
+        Orders=("orders", "sum"),
+        GMV=("gmv", "sum"),
+        Revenue=("net_revenue", "sum"),
+        Contribution=("variable_contribution", "sum")
+    )
+)
+
+left, right = st.columns(2)
+
+with left:
+    fig = px.bar(
+        dn, x="Period", y="Orders",
+        color="Period",
+        title="Delivered Orders: Day vs Night",
+        color_discrete_sequence=[SAGE, GREEN]
+    )
+    st.plotly_chart(chart_style(fig), use_container_width=True)
+
+with right:
+    fig = px.bar(
+        dn, x="Period", y="GMV",
+        color="Period",
+        title="GMV: Day vs Night",
+        color_discrete_sequence=[GOLD, GREEN]
+    )
+    st.plotly_chart(chart_style(fig), use_container_width=True)
+
+st.dataframe(
+    dn.style.format({
+        "GMV": "₹{:,.2f}",
+        "Revenue": "₹{:,.2f}",
+        "Contribution": "₹{:,.2f}"
+    }),
+    use_container_width=True,
+    hide_index=True
+)
+
+st.divider()
+
+
+# =========================================================
+# HOURLY PERFORMANCE
+# =========================================================
+
+st.header("Hourly Performance")
 
 hourly = (
-    filtered.groupby("order_hour")
-    .size()
-    .reindex(range(24), fill_value=0)
-    .reset_index(name="Orders")
+    filtered.groupby("hour", as_index=False)
+    .agg(
+        Orders=("orders", "sum"),
+        GMV=("gmv", "sum"),
+        Contribution=("variable_contribution", "sum")
+    )
+    .sort_values("hour")
 )
 
-fig_hourly = px.bar(
-    hourly,
-    x="order_hour",
-    y="Orders",
-    title="Delivered Orders by Hour",
-    labels={
-        "order_hour": "Hour of Day (IST)",
-        "Orders": "Delivered Orders"
-    },
-    color_discrete_sequence=[GREEN]
+hourly["Hour"] = hourly["hour"].map(
+    lambda x: f"{int(x):02d}:00"
 )
 
-fig_hourly.update_xaxes(
-    tickmode="linear",
-    dtick=1
-)
+left, right = st.columns(2)
 
-st.plotly_chart(
-    style_chart(fig_hourly),
-    use_container_width=True
-)
+with left:
+    fig = px.line(
+        hourly,
+        x="Hour",
+        y="Orders",
+        markers=True,
+        title="Delivered Orders by Hour",
+        color_discrete_sequence=[GREEN]
+    )
+    st.plotly_chart(chart_style(fig), use_container_width=True)
+
+with right:
+    fig = px.bar(
+        hourly,
+        x="Hour",
+        y="Contribution",
+        title="Variable Contribution by Hour",
+        color_discrete_sequence=[SAGE]
+    )
+    st.plotly_chart(chart_style(fig), use_container_width=True)
 
 st.divider()
 
@@ -1255,445 +579,503 @@ st.divider()
 st.header("Weekly Performance")
 
 weekly = (
-    filtered.groupby("week_start")
+    filtered.groupby("week_start", as_index=False)
     .agg(
-        Orders=("order_id", "count"),
+        Orders=("orders", "sum"),
         GMV=("gmv", "sum"),
         Revenue=("net_revenue", "sum"),
-        Rider_Cost=("rider_cost", "sum")
+        Contribution=("variable_contribution", "sum")
     )
-    .reset_index()
+    .sort_values("week_start")
 )
 
-weekly["Packaging_Cost"] = (
-    weekly["Orders"] * packaging_cost
+weekly["Contribution_per_Order"] = (
+    weekly["Contribution"]
+    / weekly["Orders"].replace(0, float("nan"))
 )
 
-weekly["Contribution"] = (
-    weekly["Revenue"]
-    - weekly["Rider_Cost"]
-    - weekly["Packaging_Cost"]
-)
+left, right = st.columns(2)
 
-weekly["Margin_per_order"] = (
-    weekly["Contribution"] / weekly["Orders"]
-)
-
-weekly["week_start"] = pd.to_datetime(
-    weekly["week_start"]
-)
-
-w1, w2 = st.columns(2)
-
-with w1:
-
-    fig_weekly_orders = px.line(
+with left:
+    fig = px.line(
         weekly,
         x="week_start",
         y="Orders",
         markers=True,
         title="Weekly Delivered Orders",
-        color_discrete_sequence=[GREEN],
-        labels={
-            "week_start": "Week Starting",
-            "Orders": "Delivered Orders"
-        }
+        color_discrete_sequence=[GREEN]
     )
+    st.plotly_chart(chart_style(fig), use_container_width=True)
 
-    st.plotly_chart(
-        style_chart(fig_weekly_orders),
-        use_container_width=True
-    )
-
-
-with w2:
-
-    fig_weekly_margin = px.line(
+with right:
+    fig = px.line(
         weekly,
         x="week_start",
-        y="Margin_per_order",
+        y="Contribution_per_Order",
         markers=True,
-        title="Weekly Variable Contribution per Order",
-        color_discrete_sequence=[SAGE],
-        labels={
-            "week_start": "Week Starting",
-            "Margin_per_order": "Contribution per Order (₹)"
-        }
+        title="Weekly Contribution per Order",
+        color_discrete_sequence=[SAGE]
     )
-
-    st.plotly_chart(
-        style_chart(fig_weekly_margin),
-        use_container_width=True
-    )
-
+    st.plotly_chart(chart_style(fig), use_container_width=True)
 
 st.dataframe(
     weekly.style.format({
         "GMV": "₹{:,.2f}",
         "Revenue": "₹{:,.2f}",
-        "Rider_Cost": "₹{:,.2f}",
-        "Packaging_Cost": "₹{:,.2f}",
         "Contribution": "₹{:,.2f}",
-        "Margin_per_order": "₹{:,.2f}"
+        "Contribution_per_Order": "₹{:,.2f}"
     }),
     use_container_width=True,
     hide_index=True
 )
 
-st.caption(
-    "Weekly contribution is before refund impact and shared "
-    "night-store fixed costs."
-)
-
 st.divider()
 
+
 # =========================================================
-# NIGHT FREE-DELIVERY EXPERIMENT
+# EXPERIMENT ANALYSIS
 # =========================================================
 
 st.header("Night Free-Delivery Experiment")
 
-experiment_orders = filtered[
-    filtered["is_night"]
-].copy()
+night_data = filtered[
+    filtered["hour"].between(0, 3)
+]
 
-if not experiment_orders.empty:
+if not night_data.empty:
 
-    experiment_summary = (
-        experiment_orders.groupby("experiment_group")
+    experiment = (
+        night_data.groupby("experiment_group", as_index=False)
         .agg(
-            Night_Orders=("order_id", "count"),
-            Customers=("customer_id", "nunique"),
+            Night_Orders=("orders", "sum"),
             Night_GMV=("gmv", "sum"),
-            AOV=("gmv", "mean"),
-            Variable_Contribution=(
-                "variable_contribution",
-                "sum"
-            )
+            Revenue=("net_revenue", "sum"),
+            Contribution=("variable_contribution", "sum")
         )
-        .reset_index()
     )
 
-    experiment_summary["Margin_per_order"] = (
-        experiment_summary["Variable_Contribution"]
-        / experiment_summary["Night_Orders"]
+    experiment["AOV"] = (
+        experiment["Night_GMV"]
+        / experiment["Night_Orders"].replace(0, float("nan"))
+    )
+
+    experiment["Contribution_per_Order"] = (
+        experiment["Contribution"]
+        / experiment["Night_Orders"].replace(0, float("nan"))
     )
 
     st.dataframe(
-        experiment_summary.style.format({
+        experiment.style.format({
             "Night_GMV": "₹{:,.2f}",
+            "Revenue": "₹{:,.2f}",
+            "Contribution": "₹{:,.2f}",
             "AOV": "₹{:,.2f}",
-            "Variable_Contribution": "₹{:,.2f}",
-            "Margin_per_order": "₹{:,.2f}"
+            "Contribution_per_Order": "₹{:,.2f}"
         }),
         use_container_width=True,
         hide_index=True
     )
 
-    experiment_chart = px.bar(
-        experiment_summary,
+    fig = px.bar(
+        experiment,
         x="experiment_group",
-        y="Margin_per_order",
+        y="Contribution_per_Order",
         color="experiment_group",
-        title="Variable Contribution per Night Order by Experiment Group",
-        color_discrete_sequence=[
-            GREEN,
-            SAGE,
-            LIGHT_GREEN
-        ],
-        labels={
-            "experiment_group": "Experiment Group",
-            "Margin_per_order": "Contribution per Order (₹)"
-        }
+        title="Contribution per Night Order",
+        color_discrete_sequence=[GREEN, GOLD, SAGE]
     )
-
-    experiment_chart.update_layout(
-        showlegend=False
-    )
-
-    st.plotly_chart(
-        style_chart(experiment_chart),
-        use_container_width=True
-    )
-
-    st.caption(
-        "Experiment-group contribution is before shared night-store "
-        "fixed costs and refund impact. Shared fixed costs are not "
-        "arbitrarily assigned to either experiment group."
-    )
-        # =========================================================
-    # EXPERIMENT INTERPRETATION
-    # Full-period statistical results: 28 Sep - 23 Nov 2026
-    # =========================================================
-
-    st.subheader("Experiment Results & Business Interpretation")
-
-    st.caption(
-        "The statistical results below refer to the full experiment "
-        "period (28 Sep–23 Nov 2026), not necessarily the current "
-        "sidebar-filtered table."
-    )
-
-    c1, c2, c3 = st.columns(3)
-
-    c1.metric(
-        "Night Order Frequency Lift",
-        "+14.85%"
-    )
-
-    c2.metric(
-        "Conversion Rate Difference",
-        "+0.35 percentage points"
-    )
-
-    c3.metric(
-        "AOV Difference",
-        "+₹0.99"
-    )
-
-    st.markdown("**Statistical Significance**")
-
-    significance = pd.DataFrame({
-        "Metric": [
-            "Night order frequency",
-            "Customer conversion rate",
-            "Average order value"
-        ],
-        "Observed result": [
-            "+14.85%",
-            "+0.3531 percentage points",
-            "+₹0.99"
-        ],
-        "P-value": [
-            "1.66 × 10⁻¹⁰",
-            "0.3837",
-            "0.7070"
-        ],
-        "Conclusion": [
-            "Statistically significant",
-            "Not statistically significant",
-            "Not statistically significant"
-        ]
-    })
-
-    st.dataframe(
-        significance,
-        use_container_width=True,
-        hide_index=True
-    )
-
-    st.markdown("**Business Interpretation**")
-
-    st.markdown(
-        """
-        - The free-delivery group recorded higher night order frequency.
-        - The conversion-rate difference was not statistically significant.
-        - Average order value remained almost unchanged.
-        - Contribution per night order was lower in the free-delivery
-          group (₹37.26) than in the control group (₹61.99).
-        - Higher order frequency did not translate into higher
-          contribution per order.
-
-        **Recommendation:** Evaluate the free-delivery strategy carefully.
-        Any rollout should consider incremental order frequency alongside
-        delivery costs and contribution margin.
-        """
-    )
-
-    st.caption(
-        "These are observed group differences. The assignment mechanism "
-        "has not been confirmed as randomized, so the results should not "
-        "be interpreted as proof of causation."
-    )
+    fig.update_layout(showlegend=False)
+    st.plotly_chart(chart_style(fig), use_container_width=True)
 
 else:
-    st.info(
-        "No night orders match the current filters."
-    )
+    st.info("No night orders match the current filters.")
 
-st.divider()
-
-# =========================================================
-# ASK THE DATA — INTERACTIVE BUSINESS Q&A
-# =========================================================
-
-st.divider()
-
-st.header("Ask the Data")
 st.caption(
-    "Ask questions about the data currently selected in your dashboard. "
-    "Answers are calculated directly from the filtered dataset."
+    "The aggregated deployment file does not contain customer-level "
+    "assignment counts or conversion data. This is a descriptive "
+    "order-level comparison, not a causal experiment result."
 )
 
-def answer_data_question(question, data):
+st.divider()
+
+
+# =========================================================
+# ASK THE DATA — ENHANCED BUSINESS ASSISTANT
+# =========================================================
+
+def ask_data_engine(question, df):
+
     q = question.lower().strip()
 
-    if data.empty:
+    if df.empty:
+        return "No data is available for the selected filters."
+
+    orders = df["orders"].sum()
+    gmv = df["gmv"].sum()
+    revenue = df["net_revenue"].sum()
+    rider = df["rider_cost"].sum()
+    contribution = df["variable_contribution"].sum()
+    night = df["night_orders"].sum()
+    on_time = df["on_time_count"].sum()
+    allocated = df["allocated_night_cost"].sum()
+
+    aov = divide(gmv, orders)
+    night_share = divide(night, orders) * 100
+    on_time_rate = divide(on_time, orders) * 100
+    cm_order = divide(contribution, orders)
+
+    city = (
+        df.groupby("city")
+        .agg(
+            Orders=("orders", "sum"),
+            GMV=("gmv", "sum"),
+            Contribution=("variable_contribution", "sum")
+        )
+    )
+
+    city["Contribution_per_Order"] = (
+        city["Contribution"]
+        / city["Orders"].replace(0, float("nan"))
+    )
+
+    hourly = (
+        df.groupby("hour")["orders"]
+        .sum()
+        .sort_index()
+    )
+
+    weekly = (
+        df.groupby("week_start")["orders"]
+        .sum()
+        .sort_index()
+    )
+
+    # Unavailable metrics
+    unavailable = [
+        "repeat rate", "repeat customer", "retention",
+        "customer conversion", "conversion rate",
+        "refund", "refund rate", "unique customer"
+    ]
+
+    if any(term in q for term in unavailable):
         return (
-            "There are no orders matching the current dashboard filters. "
-            "Try changing the date, city or hour selections."
+            "That metric cannot be accurately calculated from "
+            "the public aggregate dataset. Customer, order and "
+            "refund-level identifiers are not available."
         )
 
-    order_count = len(data)
-
-    # Total GMV
-    if any(word in q for word in ["gmv", "revenue", "sales"]):
-        if "gmv" not in data.columns:
-            return "GMV information is not available in the filtered data."
-
-        total_gmv = data["gmv"].sum()
-        return (
-            f"**Total GMV is ₹{total_gmv:,.2f}.** "
-            f"This is based on {order_count:,} orders matching your current filters."
+    # Overall performance
+    if any(term in q for term in [
+        "overall performance", "business performance",
+        "summarize", "summary", "how is zippto doing",
+        "explain performance"
+    ]):
+        best_city = (
+            city["Contribution"].idxmax()
+            if not city.empty else "Unavailable"
         )
 
-    # Average order value
-    if any(word in q for word in ["aov", "average order value", "average order"]):
-        if "gmv" not in data.columns:
-            return "GMV information is not available to calculate AOV."
+        busiest = (
+            int(hourly.idxmax())
+            if not hourly.empty else None
+        )
 
-        aov = data["gmv"].sum() / order_count
+        result = (
+            "### Business Performance Summary\n\n"
+            f"- Delivered orders: **{orders:,.0f}**\n"
+            f"- Net GMV: **₹{gmv:,.2f}**\n"
+            f"- Average order value: **₹{aov:,.2f}**\n"
+            f"- Net revenue: **₹{revenue:,.2f}**\n"
+            f"- Variable contribution: **₹{contribution:,.2f}**\n"
+            f"- Contribution per order: **₹{cm_order:,.2f}**\n"
+            f"- Night order share: **{night_share:.2f}%**\n"
+            f"- On-time delivery: **{on_time_rate:.2f}%**\n"
+            f"- Highest contribution city: **{best_city}**\n"
+        )
+
+        if busiest is not None:
+            result += f"- Busiest hour: **{busiest:02d}:00**"
+
+        return result
+
+    # Recommendations
+    if any(term in q for term in [
+        "recommend", "recommendation", "suggest",
+        "what should", "improve", "action plan",
+        "business strategy"
+    ]):
+        suggestions = []
+
+        if cm_order < 0:
+            suggestions.append(
+                "Contribution per order is negative. Review rider "
+                "costs, discounts and order economics."
+            )
+        else:
+            suggestions.append(
+                "Track contribution per order as order volume grows."
+            )
+
+        if on_time_rate < 80:
+            suggestions.append(
+                "On-time delivery is below 80%. Investigate delivery "
+                "delays and rider availability."
+            )
+        else:
+            suggestions.append(
+                "Maintain delivery reliability while monitoring costs."
+            )
+
+        if not city.empty:
+            worst = city["Contribution_per_Order"].idxmin()
+            worst_value = city.loc[worst, "Contribution_per_Order"]
+
+            suggestions.append(
+                f"Review {worst}, which has the lowest contribution "
+                f"per order (₹{worst_value:,.2f}) in this selection."
+            )
 
         return (
-            f"**Average order value is ₹{aov:,.2f}.** "
-            f"Calculated as total GMV divided by {order_count:,} filtered orders."
+            "### Business Recommendations\n\n"
+            + "\n\n".join(
+                f"{i+1}. {item}"
+                for i, item in enumerate(suggestions)
+            )
+            + "\n\nThese are data-based suggestions, not proof of cause."
         )
 
     # City comparison
-    if any(word in q for word in ["city", "cities", "location"]):
-        if "city" not in data.columns:
-            return "City information is not available in this dataset."
-
-        city_orders = (
-            data.groupby("city")
-            .size()
-            .sort_values(ascending=False)
-        )
-
-        result = city_orders.rename("Orders").reset_index()
-
+    if any(term in q for term in [
+        "compare cities", "city comparison",
+        "compare city", "which city", "best city",
+        "worst city", "city performance"
+    ]):
         return (
-            "**Orders by city:**\n\n"
-            + result.to_markdown(index=False)
-        )
-
-    # Night order analysis
-    if any(word in q for word in ["night", "midnight", "overnight"]):
-        if "is_night" not in data.columns:
-            return "Night-order classification is not available."
-
-        night_orders = data[data["is_night"]]
-        night_count = len(night_orders)
-        night_share = night_count / order_count * 100
-
-        return (
-            f"**Night orders: {night_count:,}**\n\n"
-            f"Night orders represent **{night_share:.2f}%** "
-            f"of the currently filtered orders."
-        )
-
-    # Contribution analysis
-    if any(word in q for word in ["contribution", "margin", "profit"]):
-        if "variable_contribution" not in data.columns:
-            return (
-                "Contribution information is not available "
-                "in the filtered data."
+            "### City Performance\n\n"
+            + city.to_string(
+                formatters={
+                    "GMV": lambda x: f"₹{x:,.2f}",
+                    "Contribution": lambda x: f"₹{x:,.2f}",
+                    "Contribution_per_Order": lambda x: f"₹{x:,.2f}"
+                }
             )
-
-        total_contribution = data["variable_contribution"].sum()
-        contribution_per_order = total_contribution / order_count
-
-        return (
-            f"**Variable contribution: ₹{total_contribution:,.2f}.**\n\n"
-            f"Variable contribution per order: "
-            f"**₹{contribution_per_order:,.2f}.**\n\n"
-            "Note: This figure excludes shared fixed night-store costs."
         )
 
-    # Order count
-    if any(word in q for word in ["orders", "order count", "how many"]):
+    # Hourly trend
+    if any(term in q for term in [
+        "busiest hour", "peak hour", "hourly trend",
+        "hourly performance", "which hour", "compare hours"
+    ]):
+        if hourly.empty:
+            return "No hourly data is available."
+
+        busiest = int(hourly.idxmax())
+        quietest = int(hourly.idxmin())
+
         return (
-            f"**There are {order_count:,} orders** "
-            "matching your current dashboard filters."
+            "### Hourly Performance\n\n"
+            f"- Busiest hour: **{busiest:02d}:00** "
+            f"({hourly.max():,.0f} orders)\n"
+            f"- Lowest-volume hour: **{quietest:02d}:00** "
+            f"({hourly.min():,.0f} orders)"
         )
+
+    # Weekly trends
+    if any(term in q for term in [
+        "trend", "declining", "decreasing",
+        "growth", "weekly performance"
+    ]):
+        if len(weekly) < 2:
+            return "At least two weeks are needed to compare trends."
+
+        first = weekly.iloc[0]
+        last = weekly.iloc[-1]
+
+        change = last - first
+        pct = divide(change, first) * 100
+
+        direction = (
+            "increased" if change > 0
+            else "decreased" if change < 0
+            else "remained unchanged"
+        )
+
+        return (
+            "### Weekly Order Trend\n\n"
+            f"- First selected week: **{first:,.0f} orders**\n"
+            f"- Last selected week: **{last:,.0f} orders**\n"
+            f"- Orders **{direction} by {abs(pct):.2f}%** "
+            "between these weeks.\n\n"
+            "This comparison does not identify the cause of the change."
+        )
+
+    # Contribution
+    if any(term in q for term in [
+        "contribution", "profit", "margin", "profitability"
+    ]):
+        return (
+            "### Contribution Analysis\n\n"
+            f"- Variable contribution: **₹{contribution:,.2f}**\n"
+            f"- Contribution per order: **₹{cm_order:,.2f}**\n"
+            f"- Allocated active night-store cost: **₹{allocated:,.2f}**\n\n"
+            "Variable contribution is before allocated night-store costs. "
+            "The allocated cost excludes zero-order store-nights. "
+            "This is not a complete net-profit calculation."
+        )
+
+    # Night analysis
+    if any(term in q for term in ["night", "midnight", "overnight"]):
+        night_df = df[df["hour"].between(0, 3)]
+
+        night_gmv = night_df["gmv"].sum()
+        night_contribution = (
+            night_df["variable_contribution"].sum()
+        )
+
+        return (
+            "### Night Performance\n\n"
+            f"- Night orders: **{night:,.0f}**\n"
+            f"- Night order share: **{night_share:.2f}%**\n"
+            f"- Night GMV: **₹{night_gmv:,.2f}**\n"
+            f"- Night AOV: **₹{divide(night_gmv, night):,.2f}**\n"
+            f"- Night variable contribution: "
+            f"**₹{night_contribution:,.2f}**"
+        )
+
+    # Delivery
+    if any(term in q for term in [
+        "on time", "on-time", "delivery performance",
+        "delivery reliability"
+    ]):
+        return (
+            f"On-time delivery rate: **{on_time_rate:.2f}%**\n\n"
+            f"On-time orders: {on_time:,.0f} out of {orders:,.0f}."
+        )
+
+    # Rider cost
+    if "rider" in q or "delivery cost" in q:
+        return (
+            f"Rider cost: **₹{rider:,.2f}**\n\n"
+            f"Rider cost per order: **₹{divide(rider, orders):,.2f}**"
+        )
+
+    # AOV
+    if any(term in q for term in [
+        "aov", "average order value", "average order"
+    ]):
+        return (
+            f"Average Order Value: **₹{aov:,.2f}**\n\n"
+            "Calculated as total GMV divided by delivered orders."
+        )
+
+    # GMV
+    if "gmv" in q:
+        return f"Total GMV: **₹{gmv:,.2f}**"
+
+    # Revenue
+    if "revenue" in q or "sales" in q:
+        return f"Net revenue: **₹{revenue:,.2f}**"
+
+    # Orders
+    if "order" in q or "volume" in q or "how many" in q:
+        return f"Delivered orders: **{orders:,.0f}**"
 
     return (
-        "I couldn't identify that question yet. Try asking about "
-        "total orders, GMV, average order value, city-wise orders, "
-        "night orders or contribution margin."
+        "I couldn't confidently identify that question.\n\n"
+        "Try asking about business performance, city comparisons, "
+        "hourly trends, weekly trends, night operations, GMV, AOV, "
+        "revenue, contribution, delivery performance or recommendations."
     )
 
 
-# Suggested questions
-st.markdown("**Try asking:**")
+# =========================================================
+# ASK THE DATA INTERFACE
+# =========================================================
 
-suggested_questions = [
-    "What is the total GMV?",
-    "What is the average order value?",
-    "Which city has the most orders?",
-    "How many night orders are there?",
-    "What is the contribution margin?"
+st.header("💬 Ask the Data")
+
+st.caption(
+    "Ask business questions about your selected dashboard data."
+)
+
+st.markdown("**Suggested questions**")
+
+suggestions = [
+    "Summarize business performance",
+    "Which city performs best?",
+    "Compare cities",
+    "Why are orders declining?",
+    "Explain night performance",
+    "What recommendations do you suggest?",
+    "What is our contribution?",
+    "Which hour is busiest?"
 ]
 
-suggestion_columns = st.columns(3)
-
-for index, suggestion in enumerate(suggested_questions):
-    with suggestion_columns[index % 3]:
-        if st.button(suggestion, key=f"ask_suggestion_{index}"):
-            st.session_state["ask_data_question"] = suggestion
-
-
-
-# Chat history
 if "ask_data_history" not in st.session_state:
-    st.session_state["ask_data_history"] = []
+    st.session_state.ask_data_history = []
 
-if "ask_data_question" not in st.session_state:
-    st.session_state["ask_data_question"] = None
+if "ask_data_pending" not in st.session_state:
+    st.session_state.ask_data_pending = None
 
-# Clear chat history
-clear_col, _ = st.columns([1, 5])
+for start in range(0, len(suggestions), 2):
+    cols = st.columns(2)
 
-with clear_col:
-    if st.button("Clear chat", key="clear_ask_data"):
-        st.session_state["ask_data_history"] = []
-        st.session_state["ask_data_question"] = None
-        st.rerun()
+    for offset, col in enumerate(cols):
+        index = start + offset
 
-# Display previous messages
-for message in st.session_state["ask_data_history"]:
+        if index >= len(suggestions):
+            continue
+
+        with col:
+            if st.button(
+                suggestions[index],
+                key=f"ask_suggestion_{index}",
+                use_container_width=True
+            ):
+                st.session_state.ask_data_pending = suggestions[index]
+                st.rerun()
+
+
+# Display existing messages
+for message in st.session_state.ask_data_history:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
 
-# Question input
+# Chat input
 user_question = st.chat_input(
-    "Ask something about your Zippto data...",
+    "Ask a business question about your Zippto data...",
     key="zippto_ask_data_input"
 )
 
-# Handle typed or suggested questions
-question_to_answer = (
-    user_question
-    or st.session_state["ask_data_question"]
-)
+question = user_question or st.session_state.ask_data_pending
 
-if question_to_answer:
-    st.session_state["ask_data_question"] = None
+if question:
 
-    st.session_state["ask_data_history"].append({
+    st.session_state.ask_data_pending = None
+
+    st.session_state.ask_data_history.append({
         "role": "user",
-        "content": question_to_answer
+        "content": question
     })
 
-    answer = answer_data_question(question_to_answer, filtered)
+    response = ask_data_engine(question, filtered)
 
-    st.session_state["ask_data_history"].append({
+    st.session_state.ask_data_history.append({
         "role": "assistant",
-        "content": answer
+        "content": response
     })
 
     st.rerun()
+
+
+if st.session_state.ask_data_history:
+    if st.button("🗑️ Clear Chat History"):
+        st.session_state.ask_data_history = []
+        st.rerun()
+
+
+st.divider()
 
 
 # =========================================================
@@ -1702,25 +1084,33 @@ if question_to_answer:
 
 st.header("Order Activity Summary")
 
-activity_summary = (
-    filtered.groupby(["city", "order_hour"])
+activity = (
+    filtered.groupby(["city", "hour"], as_index=False)
     .agg(
-        Orders=("gmv", "count"),
+        Orders=("orders", "sum"),
         GMV=("gmv", "sum"),
-        Average_Order_Value=("gmv", "mean"),
-        Total_Discounts=("discount", "sum"),
-        Delivery_Fees=("delivery_fee", "sum")
+        Revenue=("net_revenue", "sum"),
+        Discounts=("discounts", "sum"),
+        Delivery_Fees=("delivery_fees", "sum")
     )
-    .reset_index()
-    .sort_values(["city", "order_hour"])
+)
+
+activity["Average_Order_Value"] = (
+    activity["GMV"]
+    / activity["Orders"].replace(0, float("nan"))
+)
+
+activity["Hour"] = activity["hour"].map(
+    lambda x: f"{int(x):02d}:00"
 )
 
 st.dataframe(
-    activity_summary.style.format({
+    activity.style.format({
         "GMV": "₹{:,.2f}",
-        "Average_Order_Value": "₹{:,.2f}",
-        "Total_Discounts": "₹{:,.2f}",
-        "Delivery_Fees": "₹{:,.2f}"
+        "Revenue": "₹{:,.2f}",
+        "Discounts": "₹{:,.2f}",
+        "Delivery_Fees": "₹{:,.2f}",
+        "Average_Order_Value": "₹{:,.2f}"
     }),
     use_container_width=True,
     hide_index=True
@@ -1728,19 +1118,60 @@ st.dataframe(
 
 
 # =========================================================
-# FOOTER
+# AGGREGATED DATA EXPLORER
+# =========================================================
+
+st.header("Aggregated Data Explorer")
+
+st.caption(
+    "These are the aggregate records matching the current filters."
+)
+
+st.dataframe(
+    filtered.sort_values(
+        ["date", "city", "hour", "experiment_group"]
+    ),
+    use_container_width=True,
+    hide_index=True
+)
+
+download = filtered.to_csv(index=False).encode("utf-8")
+
+st.download_button(
+    "Download Filtered Aggregate Data",
+    data=download,
+    file_name="zippto_filtered_analytics.csv",
+    mime="text/csv"
+)
+
+
+# =========================================================
+# DATA NOTES
 # =========================================================
 
 st.divider()
 
+st.subheader("Data Notes")
+
+st.info("""
+This dashboard uses aggregated deployment data.
+
+- Customer, order and store identifiers are not included.
+- Customer repeat rate and retention cannot be calculated.
+- Linked refund analysis is unavailable.
+- Customer-level conversion and experiment significance cannot be recalculated.
+- Allocated night-store costs exclude zero-order store-nights.
+- Variable contribution is before allocated night-store costs.
+- Experiment comparisons are descriptive, not proof of causation.
+""")
+
 st.markdown(
-    """
-    <div style="text-align:center; color:#686B62;">
-        <p><b style="color:#315C48;">Zippto Night Owl</b></p>
+    f"""
+    <div style="text-align:center;color:#686B62;">
+        <p><b style="color:{GREEN};">ZIPTTO NIGHT OWL</b></p>
         <p>Business Performance & Profitability Dashboard</p>
-        <p>India AI Open | Night Operations Analysis</p>
+        <p>Night Operations Analytics</p>
     </div>
     """,
     unsafe_allow_html=True
 )
-
